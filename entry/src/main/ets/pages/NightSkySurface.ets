@@ -339,6 +339,7 @@ export struct NightSkySurface {
       if(local<22)pose=(local*speed)%1;
       else if(local<29)pose=(22*speed)%1;
     }
+    const fullyFormed:boolean=blend===1;
     const frame=(pose%1)*this.frameCount;
     const first=Math.floor(frame),next=(first+1)%this.frameCount,part=frame-first;
     const animate=part>.001&&blend>.001;
@@ -366,10 +367,12 @@ export struct NightSkySurface {
       ctx.beginPath();ctx.fillStyle=colors[band];
       ctx.globalAlpha=scattered[band]*(1-blend)+formed[band]*blend+this.musicPulse*.02;
       for(let i=edges[band];i<edges[band+1];i+=this.stride){
-        const flow=this.motion?Math.sin(t*.23+i*.037)*.014:0;
-        const looseX=(this.scatterX[i]+flow)*w+driftX;
-        const looseY=(this.scatterY[i]+flow*.32)*h+driftY;
-        let x=looseX,y=looseY,perspective=1;
+        let x:number=0,y:number=0,perspective:number=1;
+        if(!fullyFormed){
+          const flow:number=this.motion?Math.sin(t*.23+i*.037)*.014:0;
+          x=(this.scatterX[i]+flow)*w+driftX;
+          y=(this.scatterY[i]+flow*.32)*h+driftY;
+        }
         if(blend>.001&&data!==null){
           const offset=16+(first*this.pointCount+i)*6;
           let u=data.getInt16(offset,true),v=data.getInt16(offset+2,true);
@@ -387,9 +390,12 @@ export struct NightSkySurface {
           perspective=1+(targetPerspective-1)*blend;
           const formedX=w*(.55+travel)+turned*scale*targetPerspective+driftX;
           const formedY=h*(sceneIndex===1?.44:.47)+v*scale*targetPerspective+driftY;
-          const curl=Math.sin(t*.45+i*.071)*.025*blend*(1-blend);
-          x=formedX*blend+looseX*(1-blend)+curl*w;
-          y=formedY*blend+looseY*(1-blend)+curl*.40*h;
+          if(fullyFormed){x=formedX;y=formedY;}
+          else{
+            const curl:number=Math.sin(t*.45+i*.071)*.025*blend*(1-blend);
+            x=formedX*blend+x*(1-blend)+curl*w;
+            y=formedY*blend+y*(1-blend)+curl*.40*h;
+          }
         }
         if(attraction>0&&Math.abs(x-touchX)<radius&&Math.abs(y-touchY)<radius){
           const dx=touchX-x,dy=touchY-y,distanceSquared=dx*dx+dy*dy;
